@@ -9,8 +9,8 @@ One original, one output, zero failed downloads. No private-profile examples
 or account archives are included.
 
 Import `workflows/03-nasa-source-demo.json` for the one-image source test.
-To reproduce the creative edit, connect the Image and Prompt outputs to your
-locally installed image-edit model and its decoded output to Output Siphon.
+To reproduce the creative edit, connect the Image output to your
+locally installed image-edit model and write the instruction in its native text encoder. Connect its decoded output to Output Siphon.
 The supplied workflow is a model-independent passthrough, not a bundled model.
 The demonstration includes the metadata-cleaned local original and edited result:
 

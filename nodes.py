@@ -17,6 +17,7 @@ from . import sources, state
 
 CATEGORY = "Visual Siphon"
 INPUT_CLASS = "VisualSiphonInput"
+INPUT_CLASSES = {"VisualSiphonInput", "VisualSiphonSource"}
 OUTPUT_CLASS = "VisualSiphonOutput"
 
 
@@ -72,7 +73,11 @@ def append_page(run):
     known = {item["ref"] for item in run["items"]}
     if run["source"] == "Instagram Profile":
         while True:
-            values = sources.instagram_page(run, comfy.model_management.throw_exception_if_processing_interrupted)
+            def check_stop():
+                if state.stop_requested(run.get("session_name")):
+                    interrupted()
+                comfy.model_management.throw_exception_if_processing_interrupted()
+            values = sources.instagram_page(run, check_stop)
             if not values or any(item["ref"] not in known for item in values):
                 break
     elif run["source"] == "All Search Sources":
@@ -121,7 +126,8 @@ def has_more(run):
 
 
 class InputSiphon:
-    CATEGORY = CATEGORY
+    CATEGORY = CATEGORY + "/Legacy"
+    DEPRECATED = True
     FUNCTION = "next_image"
     RETURN_TYPES = ("IMAGE", "STRING", "STRING", "SIPHON_JOB")
     RETURN_NAMES = ("image", "prompt", "source", "job")
@@ -205,11 +211,14 @@ class InputSiphon:
                 for item in run["items"]:
                     if item["status"] == "deferred":
                         item["status"] = "pending"
-            if run["status"] != "running":
+            run["session_name"] = session_name
+            if run["status"] != "running" or state.stop_requested(session_name):
                 interrupted()
             state.save(session_name, run)
 
         while True:
+            if state.stop_requested(session_name):
+                interrupted()
             comfy.model_management.throw_exception_if_processing_interrupted()
             with state.LOCK:
                 run = state.load(session_name)
@@ -228,7 +237,7 @@ class InputSiphon:
                     try:
                         append_page(run)
                     except Exception:
-                        run["status"] = "paused"
+                        run["status"] = "stopped" if state.stop_requested(session_name) else "paused"
                         state.save(session_name, run)
                         raise
                     state.save(session_name, run)
@@ -287,6 +296,26 @@ class InputSiphon:
             return (tensor, prompt, ref, job)
 
 
+class SourceInputSiphon(InputSiphon):
+    """Default native image source. Prompts stay in the model's text encoder."""
+    CATEGORY = CATEGORY
+    DEPRECATED = False
+    RETURN_TYPES = ("IMAGE", "STRING", "SIPHON_JOB")
+    RETURN_NAMES = ("image", "source", "job")
+    DESCRIPTION = "Streams one image per execution. Write prompts in the model's native text encoder. Use ComfyUI Cancel to stop the stream."
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        inputs = super().INPUT_TYPES()
+        inputs["required"].pop("shared_prompt")
+        inputs["required"].pop("individual_prompts")
+        return inputs
+
+    def next_image(self, **kwargs):
+        image, _, source, job = super().next_image(shared_prompt="", individual_prompts="{}", **kwargs)
+        return image, source, job
+
+
 class OutputSiphon:
     CATEGORY = CATEGORY
     FUNCTION = "save_output"
@@ -338,6 +367,8 @@ class OutputSiphon:
         with state.LOCK:
             run = state.load(session)
             run["items"][index].update(status="complete", outputs=paths)
+            if state.stop_requested(session):
+                run["status"] = "stopped"
             more = has_more(run)
             if not more:
                 run["status"] = ("complete_with_failures" if any(x["status"] == "failed" for x in run["items"]) else "complete") if run["status"] == "running" else run["status"]
@@ -347,15 +378,15 @@ class OutputSiphon:
                     sources.instagram_cancel(run)
             state.save(session, run)
 
-        if more and auto_continue:
+        if more and auto_continue and not state.stop_requested(session):
             if not isinstance(prompt, dict):
                 raise RuntimeError("No API prompt available for continuation.")
             graph = {key: {'class_type': node['class_type'], 'inputs': copy.deepcopy(node['inputs'])}
                      for key, node in prompt.items() if isinstance(node, dict) and 'class_type' in node}
             node = graph.get(job["node"])
-            if not node or node.get("class_type") != INPUT_CLASS:
+            if not node or node.get("class_type") not in INPUT_CLASSES:
                 raise RuntimeError("Cannot locate the connected Input Siphon.")
-            if sum(n.get("class_type") == INPUT_CLASS for n in graph.values()) != 1 or sum(n.get("class_type") == OUTPUT_CLASS for n in graph.values()) != 1:
+            if sum(n.get("class_type") in INPUT_CLASSES for n in graph.values()) != 1 or sum(n.get("class_type") == OUTPUT_CLASS for n in graph.values()) != 1:
                 raise RuntimeError("Automatic continuation requires exactly one Input and one Output Siphon.")
             node["inputs"]["action"] = "Continue"
             node["inputs"]["step"] = job["step"] + 1
@@ -367,7 +398,7 @@ class OutputSiphon:
             except Exception:
                 with state.LOCK:
                     run = state.load(session)
-                    run["status"] = "paused"
+                    run["status"] = "stopped" if state.stop_requested(session) else "paused"
                     state.save(session, run)
                 raise
             with state.LOCK:
@@ -403,6 +434,8 @@ class SiphonControl:
             if run is None:
                 return {"ui": {"text": ["No session found."]}}
             if command != "Status":
+                if command == "Stop":
+                    state.request_stop(session_name)
                 run["status"] = "paused" if command == "Pause" else "stopped"
                 if run["source"] == "Instagram Profile":
                     sources.instagram_cancel(run)

@@ -41,3 +41,23 @@ def save(session, data):
             if attempt == 11:
                 raise
             time.sleep(min(0.02 * (attempt + 1), 0.2))
+
+# Cancellation signal is separate from LOCK so the native Cancel request is
+# never blocked by a slow search or a browser acquisition.
+_STOP_LOCK = threading.Lock()
+_STOP_REQUESTS = set()
+
+
+def request_stop(session):
+    with _STOP_LOCK:
+        _STOP_REQUESTS.add(safe_id(session))
+
+
+def clear_stop(session):
+    with _STOP_LOCK:
+        _STOP_REQUESTS.discard(session)
+
+
+def stop_requested(session):
+    with _STOP_LOCK:
+        return session in _STOP_REQUESTS

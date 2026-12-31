@@ -4,7 +4,7 @@
 
 **Source → ComfyUI → destination.** Native, editable nodes for sequential image
 processing. No separate ComfyUI dashboard. One image at a time, with ordered
-sources, shared prompts, optional overrides, and exact-content deduplication.
+sources, native model prompt controls, and exact-content deduplication.
 
 ## Live demo — NASA
 
@@ -23,9 +23,9 @@ single-image batch; no private accounts or media are included.
 1. Place this folder in `ComfyUI/custom_nodes/Visual-Siphon`.
 2. Install `requirements.txt` in the same Python environment as ComfyUI.
 3. Restart ComfyUI and import `workflows/01-local-folder.json`.
-4. Choose a folder or search source, minimum resolution, type, optional prompt,
-   and batch count. Connect your own model between the Input and Output nodes.
-5. Keep the Job connection; queue once. Output Siphon schedules the next item.
+4. Choose a folder or search source, minimum resolution and type,
+   and batch count. Write your prompt in the model's native text encoder, not the Input Siphon. Connect your own model between the Input and Output nodes.
+5. Keep the Job connection; queue once. Output Siphon schedules the next item. Click native ComfyUI Cancel to stop the entire stream, not just the current image.
 
 ## Sources and modes
 
@@ -61,8 +61,9 @@ documented in [THIRD_PARTY_NOTICE.md](THIRD_PARTY_NOTICE.md).
 - [Instagram Full Profile](workflows/02-instagram-full-profile.json): profile
   input and editable destination.
 - [NASA example](examples/nasa/README.md): public one-image demonstration.
-- [Control](workflows/04-control.json): use the same session name for status,
-  pause or stop. Retry failed and Resume are Input Siphon actions.
+- [Qwen Image Edit](workflows/05-qwen-image-edit.json), [Qwen Image 2.1](workflows/06-qwen-image-2.1-official.json), [MiniMax H3](workflows/07-minimax-h3-official.json): separate editable model workflows. Official model weights and native prompt controls are preserved; use the relevant local model dependencies.
+- [Control](workflows/04-control.json): optional advanced status,
+  pause or stop. Retry failed and Resume are Input Siphon actions. Existing v0.1.0 graphs remain supported via the deprecated legacy Input node. New workflows use the image-only Input node.
   No successful item is regenerated on resume.
 
 Tested on **ComfyUI 0.50.0**. Model weights are not bundled; Qwen is an example,

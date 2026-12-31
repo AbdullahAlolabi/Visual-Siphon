@@ -14,3 +14,8 @@
 - Reddit and combined search remain experimental until separate live validation.
 - Native browser setup requires Windows, Node.js 22+ and a user-enabled
   Chromium extension. There are no uploaded credentials or signed sessions.
+
+## v0.1.1 native controls
+
+- Native /api/interrupt tested with a live local 50-image stream; held at one completed image, stopped session, empty queue. Targeted/cross-session selection is covered by regression tests.
+- Native image-only Input retains original model text encoder and separate workflows for Qwen Image Edit, Qwen Image 2.1 and MiniMax H3. All three graphs and their exact selected local model filenames were verified; one live Qwen Image Edit result using the native Text Encoder succeeded. The Qwen Image 2.1 and MiniMax H3 workflows remain render-unverified after this wiring change.

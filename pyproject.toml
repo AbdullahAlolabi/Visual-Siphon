@@ -1,6 +1,6 @@
 [project]
 name = "visual-siphon"
-version = "0.1.0"
+version = "0.1.1"
 description = "Native ComfyUI sequential image stream and destination nodes"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}
