@@ -1,0 +1,11 @@
+[project]
+name = "visual-siphon"
+version = "0.1.0"
+description = "Native ComfyUI sequential image stream and destination nodes"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+readme = "README.md"
+dependencies = ["requests>=2.31", "Pillow>=10", "numpy>=1.25"]
+
+[tool.comfy]
+DisplayName = "Visual Siphon"

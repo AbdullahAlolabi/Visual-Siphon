@@ -1,102 +1,82 @@
-# Open IGDownload - Downloader for Instagram
+![Visual Siphon](banner.png)
 
-Open IGDownload is an Instagram downloader extension that adds simple download controls directly to the site. Save individual photos, videos, Reels, Stories, carousels, or export the images or videos from a profile.
+# Visual Siphon
 
-Unlike many similar download extensions and services, Open IGDownload has **no tracking analytics or crash-reporting telemetry**. It does not collect or send usage data.
+**Source → ComfyUI → destination.** Native, editable nodes for sequential image
+processing. No separate ComfyUI dashboard. One image at a time, with ordered
+sources, shared prompts, optional overrides, and exact-content deduplication.
 
-![Open IGDownload exporting images from an Instagram profile](docs/screenshots/profile-download.png)
+## Live demo — NASA
 
-## What it can download
+The Instagram connector acquired one public NASA image, passed it into a local
+Qwen image-edit workflow and saved the cinematic result. The demo uses a
+single-image batch; no private accounts or media are included.
 
-- A photo, video, Reel, or every item in a carousel
-- Posts from profile, Explore, Saved, Tagged, and Reel grids
-- The current Story or every available Story for an account
-- All images or all videos from a profile
-- A profile picture
+| Source image | Qwen transformation |
+| --- | --- |
+| ![NASA input](examples/nasa/nasa-input.png) | ![NASA cinematic output](examples/nasa/nasa-qwen-output.png) |
 
-## Install
+[Reproduce the NASA demo](examples/nasa/README.md).
 
-Install Open IGDownload from the [Chrome Web Store](https://chromewebstore.google.com/detail/open-igdownload-downloade/hchdkeahjmpahjkncgboenfpgllhnfem).
+## Quick start
 
-You can also install it manually as an unpacked extension in Chrome, Edge, and other Chromium-based browsers that support Manifest V3:
+1. Place this folder in `ComfyUI/custom_nodes/Visual-Siphon`.
+2. Install `requirements.txt` in the same Python environment as ComfyUI.
+3. Restart ComfyUI and import `workflows/01-local-folder.json`.
+4. Choose a folder or search source, minimum resolution, type, optional prompt,
+   and batch count. Connect your own model between the Input and Output nodes.
+5. Keep the Job connection; queue once. Output Siphon schedules the next item.
 
-1. Download this repository:
-   - On GitHub, select **Code** → **Download ZIP**, or download a packaged release ZIP if one is available.
-2. Extract the ZIP to a permanent folder. Do not delete this folder while the extension is installed.
-3. Open your browser's extensions page:
-   - Chrome: `chrome://extensions`
-   - Edge: `edge://extensions`
-   - Brave: `brave://extensions`
-4. Turn on **Developer mode**.
-5. Select **Load unpacked**.
-6. Choose the extracted folder that contains `manifest.json`.
-7. Sign in to [Instagram](https://www.instagram.com/) and refresh any Instagram tabs that were already open.
+## Sources and modes
 
-You can optionally pin Open IGDownload from the browser's Extensions menu for quick access to its settings.
+| Source | Setup | Verified |
+|---|---|---|
+| Local Folder | None | Natural file order, filtering, retries |
+| Google Images | Local SearXNG | Search + local Qwen output |
+| Bing Images | Local SearXNG | Search + local Qwen output |
+| Pinterest | Gallery-dl on PATH | Original images + local Qwen output |
+| Instagram Profile | Optional independent Chrome/native connector on Windows | NASA source-to-Qwen; full-profile photos and resume |
+| Reddit | Gallery-dl on PATH | Experimental; access refused in live test |
+| All Search Sources | Common keyword across Google, Bing, Pinterest, Reddit | Implemented; combined live verification pending |
 
-## Use
+Run `python configure_search.py` and `docker compose up -d` for the local
+SearXNG instance. No paid search API is required. Install Gallery-dl separately.
+For Instagram, follow [the connector setup](integrations/instagram/README.md).
+Its browser integration is optional; upstream attribution and license scope are
+documented in [THIRD_PARTY_NOTICE.md](THIRD_PARTY_NOTICE.md).
 
-### Download a post, Reel, or Story
+- **Batch:** choose a count.
+- **Stream:** set count to zero for available results until stopped or exhausted.
+  Search providers may have their own limits; a stream is not guaranteed infinite.
+- **Full Profile:** Instagram still images only, until all accessible post pages
+  are exhausted. Videos are not downloaded.
+- **Resolution:** Any, Full HD, 4K or custom minimum width and height. The output
+  resolution is controlled by the image-processing workflow.
+- **Output:** local folder and filename prefix. Optionally save accepted
+  original bytes to `input_copy_folder`. No automatic web publishing.
 
-- On a post, use the download control beside Instagram's **More options** button. A carousel is downloaded in full.
-- On profile, Explore, Saved, Tagged, and Reel grids, hover over a tile and select its download control.
-- In the Reels feed, use the download button above **More** in the action column beside the video.
-- In the Story viewer, use the controls near the top-right to download the current Story or all available Stories.
-- Use `Ctrl+Shift+D` on Windows/Linux or `Cmd+Shift+D` on macOS to download the current post or Story.
+## Native workflows
 
-Individual files are saved through your browser's normal download manager and follow its configured download location and prompt settings.
+- [Local Folder](workflows/01-local-folder.json): passthrough for any image model.
+- [Instagram Full Profile](workflows/02-instagram-full-profile.json): profile
+  input and editable destination.
+- [NASA example](examples/nasa/README.md): public one-image demonstration.
+- [Control](workflows/04-control.json): use the same session name for status,
+  pause or stop. Retry failed and Resume are Input Siphon actions.
+  No successful item is regenerated on resume.
 
-### Export a profile
+Tested on **ComfyUI 0.50.0**. Model weights are not bundled; Qwen is an example,
+not a dependency. Provider errors are reported rather than silently substituted.
+Use only media you are authorized to access and process.
 
-1. Open the Instagram profile.
-2. Select **Download All** below the profile information.
-3. Choose **Download All Images** or **Download All Videos**.
-4. On the first export, choose a root download folder when prompted.
+## Repository layout
 
-Open IGDownload creates a separate folder for each profile inside the selected location. Large exports may take some time, and Instagram may temporarily rate-limit requests. If an item cannot be written, the extension saves a small `.error.txt` file beside it with the error details.
-
-### Choose the profile download folder
-
-Select the extension icon below **Profile** in the landscape sidebar or beside the Instagram logo in portrait view (hover for **IGDownload**), or select Open IGDownload in the browser toolbar, to open the settings page, then select **Choose folder**. The settings page opens on `instagram.com` so the browser can safely remember the folder permission needed for profile exports.
-
-![Open IGDownload settings with the profile download folder selector](docs/screenshots/settings.png)
-
-## Privacy and permissions
-
-Open IGDownload does not include tracking analytics, advertising trackers, or third-party error-reporting services. Media lookup requests go only to Instagram, and downloads go only to Instagram/Facebook CDN hosts.
-
-The extension requests only the browser permissions needed to work:
-
-- **Downloads** saves individual media through the browser's download manager.
-- **Storage** remembers local extension settings.
-- **Instagram and CDN access** finds media on Instagram pages and downloads the selected files.
-
-Selected profile-folder access is handled by the browser's File System Access API. Open IGDownload cannot access folders you have not chosen.
-
-## Troubleshooting
-
-- **Download controls are missing:** Refresh the Instagram tab after installing or reloading the extension.
-- **Profile export asks for a folder again:** Open the extension settings and choose the folder again; browsers may revoke saved folder access.
-- **An export slows down or stops:** Instagram may be rate-limiting a large export. Wait before trying again. Existing files will be skipped.
-- **The extension no longer works after an Instagram update:** Instagram changes its private page structure and response formats frequently. Check this repository for an updated version.
-
-## Update or remove
-
-Chrome Web Store installations update automatically. For unpacked installations, replace the extracted extension files with the newer version, return to the browser's extensions page, and select **Reload** on Open IGDownload.
-
-To remove it, select **Remove** on the same extensions page. Downloaded media is not deleted when the extension is removed.
-
-## Responsible use
-
-Only download media you own or are allowed to access and save. Open IGDownload is not affiliated with or endorsed by Instagram or Meta.
-
-## For contributors
-
-There is no build step or runtime dependency. All extension source is in `src/`.
-
-```sh
-npm test
-npm run check
+```
+nodes.py / sources.py / state.py    ComfyUI backend
+workflows/                         Editable native graph examples
+integrations/instagram/             Optional isolated companion
+examples/nasa/                     Public demonstration and reproducibility
+docs/                              Validation and release notes
 ```
 
-Instagram changes its private DOM and response formats frequently. The implementation uses semantic selectors and multiple response fallbacks, but a future Instagram update may require selector or adapter updates.
+[Validation notes](docs/VALIDATION.md) · [License scope](THIRD_PARTY_NOTICE.md)

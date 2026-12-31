@@ -1,0 +1,140 @@
+{
+  "last_node_id": 2,
+  "last_link_id": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "VisualSiphonInput",
+      "pos": [
+        40,
+        50
+      ],
+      "size": [
+        385,
+        650
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "source",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        },
+        {
+          "name": "job",
+          "type": "SIPHON_JOB",
+          "links": [
+            2
+          ],
+          "slot_index": 3
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VisualSiphonInput"
+      },
+      "widgets_values": [
+        "Instagram Profile",
+        "nasa",
+        "Any",
+        0,
+        0,
+        "All",
+        "Reimagine the reference as a colorful editorial comic illustration, preserving the original composition and subject. Crisp graphic lines, vivid colors, no text.",
+        "{}",
+        "Batch",
+        1,
+        "nasa-example",
+        "Start",
+        "http://127.0.0.1:8891",
+        0,
+        ""
+      ],
+      "title": "Input Siphon"
+    },
+    {
+      "id": 2,
+      "type": "VisualSiphonOutput",
+      "pos": [
+        600,
+        50
+      ],
+      "size": [
+        320,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "name": "job",
+          "type": "SIPHON_JOB",
+          "link": 2
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "VisualSiphonOutput"
+      },
+      "widgets_values": [
+        "",
+        "nasa",
+        true
+      ],
+      "title": "Output Siphon"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      1,
+      3,
+      2,
+      1,
+      "SIPHON_JOB"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
+  "version": 0.4
+}

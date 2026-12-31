@@ -1,0 +1,8 @@
+services:
+  search:
+    image: ghcr.io/searxng/searxng:2026.12.29-66aa12c6f
+    ports:
+      - "127.0.0.1:8891:8080"
+    volumes:
+      - ./searxng:/etc/searxng
+    restart: "no"
